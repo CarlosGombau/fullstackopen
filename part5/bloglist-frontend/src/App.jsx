@@ -1,10 +1,18 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
+import {
+  Routes,
+  Route,
+  Navigate,
+  useMatch,
+  useNavigate
+} from 'react-router-dom'
 
-import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
+import BlogList from './components/BlogList'
+import BlogView from './components/BlogView'
 import LoginForm from './components/LoginForm'
+import Navigation from './components/Navigation'
 import Notification from './components/Notification'
-import Togglable from './components/Togglable'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -24,8 +32,12 @@ const App = () => {
   // null = no message, otherwise { text: '...', type: 'success' or 'error' }
   const [notification, setNotification] = useState(null)
 
-  // A reference to the Togglable that contains the form to create blogs
-  const blogFormRef = useRef()
+  // navigate('/') sends the user to another page
+  const navigate = useNavigate()
+
+  // If the address is /blogs/something, find that blog
+  const match = useMatch('/blogs/:id')
+  const blog = match ? blogs.find((b) => b.id === match.params.id) : null
 
   // Fetch the blogs once, when the app starts
   useEffect(() => {
@@ -65,6 +77,7 @@ const App = () => {
       setUser(loggedUser)
       setUsername('')
       setPassword('')
+      navigate('/') // after logging in, go to the list of blogs
     } catch {
       showNotification('wrong username or password', 'error')
     }
@@ -74,6 +87,7 @@ const App = () => {
     // Remove the saved user so the browser does not remember it
     window.localStorage.removeItem('loggedBlogappUser')
     setUser(null)
+    navigate('/') // after logging out, go to the list of blogs
   }
 
   // Create a new blog. It returns true if it worked and false if it did not
@@ -81,14 +95,12 @@ const App = () => {
     try {
       const createdBlog = await blogService.create(blogObject)
 
-      // Close the form
-      blogFormRef.current.toggleVisibility()
-
       setBlogs((current) => current.concat(createdBlog))
       showNotification(
         `a new blog ${createdBlog.title} by ${createdBlog.author} added`,
         'success'
       )
+      navigate('/') // after creating a blog, go to the list of blogs
       return true
     } catch (error) {
       showNotification(
@@ -99,37 +111,46 @@ const App = () => {
     }
   }
 
-  // 5.8: add one like to a blog
-  const handleLike = async (blog) => {
+  // Add one like to a blog (only for logged-in users)
+  const handleLike = async (blogToLike) => {
+    if (!user) {
+      return
+    }
+
     try {
       // The backend replaces the blog, so we send all its fields
-      const updatedBlog = await blogService.update(blog.id, {
-        user: blog.user ? blog.user.id : undefined,
-        likes: blog.likes + 1,
-        author: blog.author,
-        title: blog.title,
-        url: blog.url
+      const updatedBlog = await blogService.update(blogToLike.id, {
+        user: blogToLike.user ? blogToLike.user.id : undefined,
+        likes: blogToLike.likes + 1,
+        author: blogToLike.author,
+        title: blogToLike.title,
+        url: blogToLike.url
       })
 
       setBlogs((current) =>
-        current.map((b) => (b.id === blog.id ? updatedBlog : b))
+        current.map((b) => (b.id === blogToLike.id ? updatedBlog : b))
       )
     } catch {
       showNotification('could not update the likes', 'error')
     }
   }
 
-  // 5.11: delete a blog after asking for confirmation
-  const handleDelete = async (blog) => {
-    if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}`)) {
+  // Delete a blog after asking for confirmation
+  const handleDelete = async (blogToDelete) => {
+    if (
+      !window.confirm(
+        `Remove blog ${blogToDelete.title} by ${blogToDelete.author}`
+      )
+    ) {
       return
     }
 
     try {
-      await blogService.remove(blog.id)
+      await blogService.remove(blogToDelete.id)
 
-      setBlogs((current) => current.filter((b) => b.id !== blog.id))
-      showNotification(`blog ${blog.title} removed`, 'success')
+      setBlogs((current) => current.filter((b) => b.id !== blogToDelete.id))
+      showNotification(`blog ${blogToDelete.title} removed`, 'success')
+      navigate('/') // after deleting a blog, go to the list of blogs
     } catch (error) {
       showNotification(
         error.response?.data?.error || 'could not remove the blog',
@@ -138,50 +159,62 @@ const App = () => {
     }
   }
 
-  // Nobody is logged in: only the login form is shown
-  if (user === null) {
-    return (
-      <div>
-        <h2>Log in to application</h2>
-        <Notification notification={notification} />
-        <LoginForm
-          handleLogin={handleLogin}
-          username={username}
-          handleUsernameChange={(event) => setUsername(event.target.value)}
-          password={password}
-          handlePasswordChange={(event) => setPassword(event.target.value)}
-        />
-      </div>
-    )
-  }
-
-  // 5.10: sort the blogs by likes, from the most to the least liked
-  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
-
   return (
     <div>
-      <h2>blogs</h2>
+      <Navigation user={user} handleLogout={handleLogout} />
+
+      <h2>blog app</h2>
 
       <Notification notification={notification} />
 
-      <p>
-        {user.name} logged in <button onClick={handleLogout}>logout</button>
-      </p>
+      <Routes>
+        <Route path="/" element={<BlogList blogs={blogs} />} />
 
-      {/* 5.5: the form is only shown when the button is clicked */}
-      <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-        <BlogForm createBlog={addBlog} />
-      </Togglable>
-
-      {sortedBlogs.map((blog) => (
-        <Blog
-          key={blog.id}
-          blog={blog}
-          handleLike={handleLike}
-          handleDelete={handleDelete}
-          showDelete={Boolean(blog.user) && blog.user.username === user.username}
+        <Route
+          path="/blogs/:id"
+          element={
+            <BlogView
+              blog={blog}
+              user={user}
+              handleLike={handleLike}
+              handleDelete={handleDelete}
+            />
+          }
         />
-      ))}
+
+        {/* Only logged-in users can create blogs */}
+        <Route
+          path="/create"
+          element={
+            user ? (
+              <BlogForm createBlog={addBlog} />
+            ) : (
+              <Navigate replace to="/login" />
+            )
+          }
+        />
+
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate replace to="/" />
+            ) : (
+              <LoginForm
+                handleLogin={handleLogin}
+                username={username}
+                handleUsernameChange={(event) =>
+                  setUsername(event.target.value)
+                }
+                password={password}
+                handlePasswordChange={(event) =>
+                  setPassword(event.target.value)
+                }
+              />
+            )
+          }
+        />
+      </Routes>
     </div>
   )
 }
