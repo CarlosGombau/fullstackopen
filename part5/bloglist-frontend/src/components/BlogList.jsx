@@ -1,15 +1,7 @@
-import { Link } from 'react-router-dom'
+import { Card, BlogLink } from '../styles'
 
 // The list of all the blogs, sorted by likes (the most liked first)
 const BlogList = ({ blogs }) => {
-  const blogStyle = {
-    paddingTop: 10,
-    paddingLeft: 2,
-    border: 'solid',
-    borderWidth: 1,
-    marginBottom: 5
-  }
-
   const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
 
   return (
@@ -17,11 +9,11 @@ const BlogList = ({ blogs }) => {
       <h2>blogs</h2>
 
       {sortedBlogs.map((blog) => (
-        <div key={blog.id} style={blogStyle} className="blog">
-          <Link to={`/blogs/${blog.id}`}>
+        <Card key={blog.id} className="blog">
+          <BlogLink to={`/blogs/${blog.id}`}>
             {blog.title} {blog.author}
-          </Link>
-        </div>
+          </BlogLink>
+        </Card>
       ))}
     </div>
   )

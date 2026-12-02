@@ -1,40 +1,24 @@
-import { Link } from 'react-router-dom'
+import { Nav, NavLink, NavUser, Button } from '../styles'
 
 // The navigation bar: links, and the logout button when a user is logged in
 const Navigation = ({ user, handleLogout }) => {
-  const navStyle = {
-    background: 'lightgrey',
-    padding: 10,
-    marginBottom: 10
-  }
-
-  const linkStyle = {
-    paddingRight: 10
-  }
-
   return (
-    <nav style={navStyle}>
-      <Link style={linkStyle} to="/">
-        blogs
-      </Link>
+    <Nav>
+      <NavLink to="/">blogs</NavLink>
 
       {/* Only logged-in users can create blogs */}
-      {user && (
-        <Link style={linkStyle} to="/create">
-          create new
-        </Link>
-      )}
+      {user && <NavLink to="/create">create new</NavLink>}
 
       {user ? (
-        <span>
-          {user.name} logged in <button onClick={handleLogout}>logout</button>
-        </span>
+        <NavUser>
+          {user.name} logged in <Button onClick={handleLogout}>logout</Button>
+        </NavUser>
       ) : (
-        <Link style={linkStyle} to="/login">
-          login
-        </Link>
+        <NavUser>
+          <NavLink to="/login">login</NavLink>
+        </NavUser>
       )}
-    </nav>
+    </Nav>
   )
 }
 

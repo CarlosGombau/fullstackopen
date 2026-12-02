@@ -13,6 +13,7 @@ import BlogView from './components/BlogView'
 import LoginForm from './components/LoginForm'
 import Navigation from './components/Navigation'
 import Notification from './components/Notification'
+import { Page, Title, GlobalStyle } from './styles'
 import blogService from './services/blogs'
 import loginService from './services/login'
 
@@ -160,10 +161,11 @@ const App = () => {
   }
 
   return (
-    <div>
+    <Page>
+      <GlobalStyle />
       <Navigation user={user} handleLogout={handleLogout} />
 
-      <h2>blog app</h2>
+      <Title>blog app</Title>
 
       <Notification notification={notification} />
 
@@ -215,7 +217,7 @@ const App = () => {
           }
         />
       </Routes>
-    </div>
+    </Page>
   )
 }
 

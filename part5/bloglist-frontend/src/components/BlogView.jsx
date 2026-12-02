@@ -1,3 +1,5 @@
+import { Card, BlogTitle, Meta, LikeCount, Button } from '../styles'
+
 // The view of ONE blog. "user" is the logged-in user (or null)
 const BlogView = ({ blog, user, handleLike, handleDelete }) => {
   // The blog does not exist (or it has not been loaded yet)
@@ -10,26 +12,30 @@ const BlogView = ({ blog, user, handleLike, handleDelete }) => {
     Boolean(user) && Boolean(blog.user) && blog.user.username === user.username
 
   return (
-    <div>
-      <h2>
+    <Card>
+      <BlogTitle>
         {blog.title} {blog.author}
-      </h2>
+      </BlogTitle>
 
-      <div>
+      <Meta>
         <a href={blog.url}>{blog.url}</a>
-      </div>
+      </Meta>
 
-      <div>
-        <span>{`${blog.likes} likes`}</span>{' '}
+      <Meta>
+        <LikeCount>{`${blog.likes} likes`}</LikeCount>{' '}
         {/* Only logged-in users can like */}
-        {user && <button onClick={() => handleLike(blog)}>like</button>}
-      </div>
+        {user && <Button onClick={() => handleLike(blog)}>like</Button>}
+      </Meta>
 
       {/* Old blogs (from before the users existed) have no user */}
-      <div>added by {blog.user ? blog.user.name : 'unknown'}</div>
+      <Meta>added by {blog.user ? blog.user.name : 'unknown'}</Meta>
 
-      {isCreator && <button onClick={() => handleDelete(blog)}>remove</button>}
-    </div>
+      {isCreator && (
+        <Button $danger onClick={() => handleDelete(blog)}>
+          remove
+        </Button>
+      )}
+    </Card>
   )
 }
 

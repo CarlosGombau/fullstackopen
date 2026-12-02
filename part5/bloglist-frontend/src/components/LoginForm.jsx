@@ -1,3 +1,5 @@
+import { Form, Label, Input, Button } from '../styles'
+
 // The login form: the values and handlers come from App
 const LoginForm = ({
   handleLogin,
@@ -7,29 +9,33 @@ const LoginForm = ({
   handlePasswordChange
 }) => {
   return (
-    <form onSubmit={handleLogin}>
-      <div>
-        username{' '}
-        <input
+    <Form onSubmit={handleLogin}>
+      <h2>Log in to application</h2>
+
+      <Label>
+        username
+        <Input
           type="text"
           value={username}
           name="Username"
           data-testid="username"
           onChange={handleUsernameChange}
         />
-      </div>
-      <div>
-        password{' '}
-        <input
+      </Label>
+
+      <Label>
+        password
+        <Input
           type="password"
           value={password}
           name="Password"
           data-testid="password"
           onChange={handlePasswordChange}
         />
-      </div>
-      <button type="submit">login</button>
-    </form>
+      </Label>
+
+      <Button type="submit">login</Button>
+    </Form>
   )
 }
 
